@@ -1,0 +1,52 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: var(--font-playfair);
+  --font-italiana: var(--font-italiana);
+  --font-sans: var(--font-montserrat);
+
+  --color-wood-primary: #4a3728;
+  --color-wood-secondary: #6d4c41;
+  --color-wood-light: #a1887f;
+  --color-gold-muted: #b8860b;
+  --color-charcoal: #2c2c2c;
+  --color-stone-premium: #f3f0eb;
+
+  --background: #fdfaf6;
+  --foreground: #2c2c2c;
+  --card-bg: #ffffff;
+  --border-color: #e5e7eb;
+}
+
+.dark {
+  --background: #1a1a1a;
+  --foreground: #f3f0eb;
+  --card-bg: #262626;
+  --border-color: #333333;
+  --color-wood-primary: #d2b48c;
+  --color-wood-secondary: #bc8f8f;
+  --color-charcoal: #f3f0eb;
+}
+
+@layer base {
+  body {
+    @apply bg-[var(--background)] text-[var(--foreground)] transition-colors duration-500 selection:bg-wood-secondary/20;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    @apply font-serif tracking-tight text-wood-primary;
+  }
+}
+
+.museum-glow {
+  box-shadow: 0 0 50px -12px rgba(197, 160, 89, 0.1);
+}
+
+.text-balance {
+  text-wrap: balance;
+}

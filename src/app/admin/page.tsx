@@ -34,6 +34,7 @@ type Section = "overview" | "gallery" | "workshops" | "artists" | "messages" | "
 export default function AdminDashboard() {
     const [activeTab, setActiveTab] = useState<Section>("overview");
     const [isLoaded, setIsLoaded] = useState(false);
+    const [selectedMessageId, setSelectedMessageId] = useState<number | null>(null);
 
     // Persisted Data
     const [photos, setPhotos] = useState<any[]>([]);
@@ -42,7 +43,7 @@ export default function AdminDashboard() {
     const [messages, setMessages] = useState<any[]>([]);
 
     // Load initial data
-    useEffect(() => {
+    const loadData = () => {
         const savedPhotos = localStorage.getItem("wcg_photos");
         const savedWorkshops = localStorage.getItem("wcg_workshops");
         const savedArtists = localStorage.getItem("wcg_artists");
@@ -73,6 +74,20 @@ export default function AdminDashboard() {
         ]);
 
         setIsLoaded(true);
+    };
+
+    useEffect(() => {
+        loadData();
+
+        // Listen for changes from other tabs (like when a user submits a contact form)
+        const handleStorageChange = (e: StorageEvent) => {
+            if (e.key === "wcg_messages" || e.key === "wcg_photos" || e.key === "wcg_workshops") {
+                loadData();
+            }
+        };
+
+        window.addEventListener("storage", handleStorageChange);
+        return () => window.removeEventListener("storage", handleStorageChange);
     }, []);
 
     // Save data when it changes
@@ -358,32 +373,79 @@ export default function AdminDashboard() {
                 </div>
             </header>
 
-            <div className="bg-white border border-stone-200 rounded-lg shadow-sm flex-1 overflow-hidden flex flex-col lg:flex-row min-h-[500px]">
-                <div className="w-full lg:w-80 border-r border-stone-100 overflow-y-auto">
-                    {messages.map((m) => (
-                        <button
-                            key={m.id}
-                            onClick={() => {
-                                const newMessages = messages.map(msg => msg.id === m.id ? { ...msg, status: "read" } : msg);
-                                setMessages(newMessages);
-                            }}
-                            className={`w-full p-6 text-left border-b border-stone-50 hover:bg-stone-50 transition-all relative ${m.status === "unread" ? "bg-wood-primary/5" : ""}`}
-                        >
-                            {m.status === "unread" && <div className="absolute left-2 top-1/2 -translate-y-1/2 w-1 h-8 bg-wood-primary rounded-full"></div>}
-                            <div className="flex justify-between items-start mb-1">
-                                <span className={`text-sm font-bold ${m.status === "unread" ? "text-wood-primary" : "text-charcoal"}`}>{m.from}</span>
-                                <span className="text-[10px] text-stone-400">{m.date}</span>
-                            </div>
-                            <p className="text-xs text-stone-600 truncate font-medium">{m.subject}</p>
-                            <p className="text-xs text-stone-400 truncate mt-1">{m.content}</p>
-                        </button>
-                    ))}
+            <div className="bg-white border border-stone-200 rounded-lg shadow-sm flex-1 overflow-hidden flex flex-col lg:flex-row min-h-[600px]">
+                <div className="w-full lg:w-80 border-r border-stone-100 overflow-y-auto bg-stone-50/20">
+                    {messages.length === 0 ? (
+                        <div className="p-10 text-center text-stone-400 text-xs italic">No messages found</div>
+                    ) : (
+                        messages.map((m) => (
+                            <button
+                                key={m.id}
+                                onClick={() => {
+                                    setSelectedMessageId(m.id);
+                                    const newMessages = messages.map(msg => msg.id === m.id ? { ...msg, status: "read" } : msg);
+                                    setMessages(newMessages);
+                                }}
+                                className={`w-full p-6 text-left border-b border-stone-50 hover:bg-stone-50 transition-all relative ${m.status === "unread" ? "bg-white" : "bg-transparent"} ${selectedMessageId === m.id ? "bg-stone-100 ring-1 ring-inset ring-stone-200" : ""}`}
+                            >
+                                {m.status === "unread" && <div className="absolute left-2 top-1/2 -translate-y-1/2 w-1 h-8 bg-wood-primary rounded-full"></div>}
+                                <div className="flex justify-between items-start mb-1">
+                                    <span className={`text-sm font-bold ${m.status === "unread" ? "text-wood-primary" : "text-charcoal"}`}>{m.from}</span>
+                                    <span className="text-[10px] text-stone-400">{m.date}</span>
+                                </div>
+                                <p className="text-xs text-stone-600 truncate font-semibold">{m.subject}</p>
+                                <p className="text-[10px] text-stone-400 truncate mt-1">{m.content}</p>
+                            </button>
+                        ))
+                    )}
                 </div>
-                <div className="flex-1 bg-stone-50/30 p-8 flex flex-col justify-center items-center text-center">
-                    <div className="w-16 h-16 bg-white border border-stone-100 rounded-full flex items-center justify-center mb-4 shadow-sm">
-                        <Mail size={24} className="text-stone-300" />
-                    </div>
-                    <h3 className="text-lg font-serif text-stone-500">Select a message to view</h3>
+                <div className="flex-1 bg-white p-12 overflow-y-auto">
+                    {selectedMessageId ? (
+                        <div className="max-w-2xl">
+                            {messages.filter(m => m.id === selectedMessageId).map(m => (
+                                <div key={m.id} className="animate-in fade-in slide-in-from-bottom-2 duration-300">
+                                    <div className="flex justify-between items-start mb-12 pb-8 border-b border-stone-100">
+                                        <div>
+                                            <h3 className="text-2xl font-serif text-charcoal mb-2">{m.from}</h3>
+                                            <p className="text-sm text-wood-primary font-medium">{m.email || "No email provided"}</p>
+                                        </div>
+                                        <span className="text-xs text-stone-400 font-bold uppercase tracking-widest bg-stone-50 px-3 py-1 rounded">{m.date}</span>
+                                    </div>
+                                    <div className="mb-10">
+                                        <p className="text-[10px] uppercase tracking-[0.3em] text-stone-400 font-bold mb-4">Subject</p>
+                                        <h4 className="text-lg font-serif italic text-charcoal">{m.subject}</h4>
+                                    </div>
+                                    <div>
+                                        <p className="text-[10px] uppercase tracking-[0.3em] text-stone-400 font-bold mb-6">Message Content</p>
+                                        <p className="text-stone-600 leading-relaxed whitespace-pre-wrap italic font-medium text-lg">
+                                            "{m.content}"
+                                        </p>
+                                    </div>
+                                    <div className="mt-16 pt-8 border-t border-stone-50 flex gap-4">
+                                        <button className="bg-wood-primary text-white px-8 py-3 text-[10px] font-bold uppercase tracking-widest hover:bg-wood-secondary transition-all">Reply via Email</button>
+                                        <button
+                                            onClick={() => {
+                                                if (confirm("Delete this message?")) {
+                                                    setMessages(messages.filter(msg => msg.id !== m.id));
+                                                    setSelectedMessageId(null);
+                                                }
+                                            }}
+                                            className="border border-stone-200 text-stone-400 px-8 py-3 text-[10px] font-bold uppercase tracking-widest hover:bg-red-50 hover:text-red-500 hover:border-red-100 transition-all"
+                                        >
+                                            Delete Inquiry
+                                        </button>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    ) : (
+                        <div className="h-full flex flex-col justify-center items-center text-center">
+                            <div className="w-16 h-16 bg-stone-50 border border-stone-100 rounded-full flex items-center justify-center mb-6">
+                                <Mail size={24} className="text-stone-300" />
+                            </div>
+                            <h3 className="text-lg font-serif text-stone-400 italic">Select an inquiry to read the full content</h3>
+                        </div>
+                    )}
                 </div>
             </div>
         </div>
